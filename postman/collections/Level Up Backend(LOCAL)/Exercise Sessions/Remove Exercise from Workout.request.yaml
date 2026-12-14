@@ -1,0 +1,5 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/workouts/{{workoutId}}/exercises/{{exerciseSessionId}}"
+method: DELETE
+settings: {}
+order: 2000

@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/workouts"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "userId": "{{userId}}",
+      "workoutDate": "2026-12-14",
+      "startedAt": "2026-12-14T18:00:00Z",
+      "completedAt": "2026-12-14T19:00:00Z",
+      "name": "Push Day",
+      "notes": "Bench and shoulder work"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+        pm.collectionVariables.set("workoutId", pm.response.json().id);
+      }
+    language: text/javascript
+settings: {}
+order: 2000

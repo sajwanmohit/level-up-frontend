@@ -2,17 +2,16 @@ import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
-  Activity, BarChart3, Dumbbell, LayoutDashboard, UserRound, Trophy, Plus, ArrowUpRight,
+  Apple, BarChart3, CalendarDays, LayoutDashboard, UserRound, Plus, ArrowUpRight,
 } from 'lucide-react'
 import { getActiveUser, userChangedEventName, type UserProfile } from '../api/user'
 import { isAuthenticated } from '../api/auth'
 
 const links = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/workouts', label: 'Workouts', icon: Activity },
-  { to: '/exercises', label: 'Exercises', icon: Dumbbell },
-  { to: '/prs', label: 'Personal records', icon: Trophy },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/dashboard', label: 'Training', icon: LayoutDashboard },
+  { to: '/schedule', label: 'Schedule', icon: CalendarDays },
+  { to: '/progress', label: 'Progress', icon: BarChart3 },
+  { to: '/nutrition', label: 'Nutrition', icon: Apple },
 ]
 
 export function AppShell() {

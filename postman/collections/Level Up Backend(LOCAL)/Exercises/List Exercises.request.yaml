@@ -1,0 +1,5 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/exercises"
+method: GET
+settings: {}
+order: 1000

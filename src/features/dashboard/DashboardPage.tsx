@@ -21,6 +21,14 @@ export function DashboardPage() {
     const date = workout.date.length === 10 ? new Date(`${workout.date}T00:00:00`) : new Date(workout.date)
     return date.toDateString() === new Date().toDateString()
   })
+  const upcoming = workouts
+    .filter((workout) => !workout.completed)
+    .map((workout) => ({
+      workout,
+      date: workout.date.length === 10 ? new Date(`${workout.date}T00:00:00`) : new Date(workout.date),
+    }))
+    .filter(({ date }) => Number.isFinite(date.getTime()) && date >= new Date(new Date().setHours(0, 0, 0, 0)))
+    .sort((left, right) => left.date.getTime() - right.date.getTime())[0]
   const todayDetailQuery = useQuery({
     queryKey: ['workout', today?.id],
     queryFn: () => today ? getWorkout(today.id) : Promise.resolve(null),
@@ -57,6 +65,16 @@ export function DashboardPage() {
         </Card>
       ) : (
         <Card><EmptyState title="No workout logged today" description="Start a session and make today count." action={<Link to="/workouts/new"><Button><Plus size={16} /> Start workout</Button></Link>} /></Card>
+      )}
+      {upcoming && upcoming.workout.id !== today?.id && (
+        <Card className="next-workout-card">
+          <div>
+            <p className="eyebrow">NEXT SCHEDULED RECORD</p>
+            <h3>{upcoming.workout.name}</h3>
+            <p className="muted">{upcoming.date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          </div>
+          <Link to={`/workouts/${upcoming.workout.id}`} className="icon-button" aria-label="Open next workout"><ArrowRight size={19} /></Link>
+        </Card>
       )}
 
       <div className="section-title-row section-title-spaced"><div><p className="eyebrow">YOUR TRAINING</p><h2>All time</h2></div><span className="date-chip"><CalendarDays size={15} /> Overall totals</span></div>
