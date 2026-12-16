@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/nutrition/daily/{{nutritionDate}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "date": "{{nutritionDate}}",
+      "calories": 2200,
+      "protein": 140,
+      "carbohydrates": 235,
+      "fats": 72,
+      "fibre": 35
+    }
+order: 3000

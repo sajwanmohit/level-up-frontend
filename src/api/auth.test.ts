@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const apiMocks = vi.hoisted(() => ({ post: vi.fn() }))
+const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 
 vi.mock('./client', () => ({
-  apiClient: { post: apiMocks.post },
+  apiClient: { get: apiMocks.get, post: apiMocks.post },
   isApiConfigured: true,
+  requireApiConfigured: vi.fn(),
 }))
 
 import {
@@ -22,6 +23,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   sessionStorage.clear()
   localStorage.clear()
+  apiMocks.get.mockResolvedValue({ data: user })
 })
 
 describe('authentication API', () => {
@@ -43,6 +45,7 @@ describe('authentication API', () => {
 
     await expect(login({ email: user.email, password: 'secure-pass' })).resolves.toEqual(response)
     expect(apiMocks.post).toHaveBeenCalledWith('/auth/login', { email: user.email, password: 'secure-pass' })
+    expect(apiMocks.get).toHaveBeenCalledWith('/users/me')
   })
 
   it('rejects malformed login responses', async () => {

@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/analytics/exercises/{{exerciseId}}?userId={{userId}}"
+method: GET
+queryParams:
+  userId: "{{userId}}"
+order: 4000

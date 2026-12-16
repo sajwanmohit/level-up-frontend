@@ -145,6 +145,162 @@ export type ApiDashboardAnalytics = {
   totalPrs: number
   totalVolume: number
   exerciseCount: number
+  asOf: string
+  completedWorkouts: number
+  weeklyWorkoutFrequency: number
+  latestBodyWeight: ApiBodyWeight | null
+  currentNutrition: ApiNutritionEntry | null
+  recentPersonalRecords: ApiPersonalRecord[]
+  recentVolumeTrend: ApiWorkoutPoint[]
+}
+
+export type ApiWorkoutPoint = {
+  periodStart: string
+  workoutCount: number
+  totalSets: number
+  totalRepetitions: number
+  totalVolume: number
+}
+
+export type ApiWorkoutRangeAnalytics = {
+  from: string
+  to: string
+  interval: 'DAILY' | 'WEEKLY' | 'MONTHLY'
+  totalWorkouts: number
+  totalSets: number
+  totalRepetitions: number
+  totalVolume: number
+  history: ApiWorkoutPoint[]
+}
+
+export type ApiNutritionEntry = {
+  id: string
+  date: string
+  calories: number
+  protein: number
+  carbohydrates: number
+  fats: number
+  fibre: number
+}
+
+export type ApiNutritionPoint = {
+  date: string
+  calories: number | null
+  protein: number | null
+  carbohydrates: number | null
+  fats: number | null
+  fibre: number | null
+}
+
+export type ApiNutritionAnalytics = {
+  from: string
+  to: string
+  daysLogged: number
+  averageCalories: number
+  averageProtein: number
+  averageCarbohydrates: number
+  averageFats: number
+  averageFibre: number
+  history: ApiNutritionPoint[]
+}
+
+export type ApiBodyWeight = {
+  id: string
+  date: string
+  weight: number
+  unit: 'KG' | 'LB'
+}
+
+export type ProfileRestriction = {
+  id?: string
+  exerciseId: string | null
+  exerciseName?: string | null
+  restrictionText: string | null
+}
+
+export type FitnessProfile = {
+  id: string
+  userId: string
+  primaryGoal: string
+  experienceLevel: string
+  ageYears: number | null
+  heightCm: number | null
+  yearsTraining: number | null
+  monthsTraining: number
+  trainingFrequency: number
+  currentTrainingFrequency: number | null
+  workoutDurationMinutes: number
+  gymEnvironment: string
+  timezone: string
+  squatFamiliarity: string | null
+  benchPressFamiliarity: string | null
+  deadliftFamiliarity: string | null
+  overheadPressFamiliarity: string | null
+  currentProgrammeStatus: string | null
+  injuryOrMovementNotes: string | null
+  preferredTrainingDays: string[]
+  equipment: string[]
+  secondaryGoals: { goal: string; priority: number; primary: boolean }[]
+  musclePriorities: { muscleGroup: string; priority: number }[]
+  restrictions: ProfileRestriction[]
+}
+
+export type ApiSchedule = {
+  id: string
+  programmeDayId: string
+  performedWorkoutId: string | null
+  originalDate: string
+  rescheduledDate: string | null
+  status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'RESCHEDULED' | 'MISSED'
+  timezone: string
+  weekStart: string
+  name: string
+  notes: string | null
+}
+
+export type ApiScheduleAdherence = {
+  weekStart: string
+  scheduled: number
+  completed: number
+  missed: number
+  rescheduled: number
+  adherencePercentage: number
+}
+
+export type ApiProgramme = {
+  id: string
+  name: string
+  status: 'DRAFT' | 'ACTIVE' | 'COMPLETED' | 'REPLACED'
+  version: number
+  startDate: string
+  endDate: string
+  durationWeeks: number
+  generationInputs: string | null
+  changeRationale: string | null
+  weeks: {
+    id: string
+    weekNumber: number
+    phase: string | null
+    days: {
+      id: string
+      dayOfWeek: string
+      name: string
+      notes: string | null
+      exercises: {
+        id: string
+        exerciseId: string
+        exerciseName: string
+        exerciseOrder: number
+        targetSets: number
+        targetRepsMin: number
+        targetRepsMax: number
+        restSeconds: number
+        targetRpe: number | null
+        targetRir: number | null
+        progressionTarget: string | null
+      }[]
+    }[]
+  }[]
 }
 
 export type ApiDailyAnalytics = {

@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/analytics/workouts?from={{fromDate}}&to={{toDate}}&interval=WEEKLY"
+method: GET
+queryParams:
+  from: "{{fromDate}}"
+  to: "{{toDate}}"
+  interval: WEEKLY
+order: 5000

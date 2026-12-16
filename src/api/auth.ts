@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import { clearActiveUser, getActiveUser, setActiveUser, type UserProfile } from './user'
+import { clearActiveUser, getActiveUser, getCurrentUser, setActiveUser, type UserProfile } from './user'
 
 const ACCESS_TOKEN_KEY = 'level-up.access-token'
 
@@ -20,7 +20,14 @@ export async function login(input: LoginInput): Promise<AuthResponse> {
   if (!isAuthResponse(data)) {
     throw new Error('The authentication response is missing a valid user or access token.')
   }
-  return data
+  sessionStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken)
+  try {
+    const user = await getCurrentUser()
+    return { user, accessToken: data.accessToken }
+  } catch (error) {
+    sessionStorage.removeItem(ACCESS_TOKEN_KEY)
+    throw error
+  }
 }
 
 export function getAccessToken(): string | null {

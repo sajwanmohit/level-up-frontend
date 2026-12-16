@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/users/me/profile"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "primaryGoal": "MUSCLE_BUILDING",
+      "experienceLevel": "INTERMEDIATE",
+      "ageYears": 30,
+      "heightCm": 178,
+      "yearsTraining": 3.0,
+      "monthsTraining": 0,
+      "trainingFrequency": 5,
+      "currentTrainingFrequency": 5,
+      "workoutDurationMinutes": 60,
+      "gymEnvironment": "COMMERCIAL_GYM",
+      "timezone": "Asia/Kolkata",
+      "squatFamiliarity": "INTERMEDIATE",
+      "benchPressFamiliarity": "INTERMEDIATE",
+      "deadliftFamiliarity": "INTERMEDIATE",
+      "overheadPressFamiliarity": "INTERMEDIATE",
+      "currentProgrammeStatus": "ACTIVE",
+      "injuryOrMovementNotes": "",
+      "preferredTrainingDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+      "equipment": ["Barbell", "Dumbbell", "Cable"],
+      "secondaryGoals": [],
+      "musclePriorities": [],
+      "restrictions": []
+    }
+order: 3000

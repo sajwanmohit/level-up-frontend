@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/workouts/{{workoutId}}/complete"
+method: POST
+order: 4000

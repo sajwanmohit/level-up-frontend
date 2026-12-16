@@ -13,6 +13,12 @@ const PRsPage = lazy(() => import('./features/prs/PRsPage').then((module) => ({ 
 const NewWorkoutPage = lazy(() => import('./features/workouts/WorkoutPages').then((module) => ({ default: module.NewWorkoutPage })))
 const WorkoutDetailPage = lazy(() => import('./features/workouts/WorkoutPages').then((module) => ({ default: module.WorkoutDetailPage })))
 const WorkoutsPage = lazy(() => import('./features/workouts/WorkoutPages').then((module) => ({ default: module.WorkoutsPage })))
+const SchedulePage = lazy(() => import('./features/product/ProductPages').then((module) => ({ default: module.SchedulePage })))
+const ProfilePage = lazy(() => import('./features/product/ProductPages').then((module) => ({ default: module.ProfilePage })))
+const NutritionPage = lazy(() => import('./features/product/ProductPages').then((module) => ({ default: module.NutritionPage })))
+const BodyWeightPage = lazy(() => import('./features/product/ProductPages').then((module) => ({ default: module.BodyWeightPage })))
+const ProgrammeHistoryPage = lazy(() => import('./features/product/ProductPages').then((module) => ({ default: module.ProgrammeHistoryPage })))
+const ProgressPage = lazy(() => import('./features/product/ProductPages').then((module) => ({ default: module.ProgressPage })))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,14 +36,21 @@ export default function App() {
             <Route element={<AppShell />}>
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/training" element={<Navigate to="/workouts" replace />} />
               <Route path="/workouts" element={<WorkoutsPage />} />
+              <Route path="/schedule" element={<SchedulePage />} />
               <Route path="/workouts/new" element={<NewWorkoutPage />} />
               <Route path="/workouts/:workoutId" element={<WorkoutDetailPage />} />
+              <Route path="/progress" element={<ProgressPage />} />
               <Route path="/exercises" element={<ExercisesPage />} />
               <Route path="/exercises/:exerciseId" element={<ExerciseDetailPage />} />
               <Route path="/prs" element={<PRsPage />} />
               <Route path="/analytics" element={<AnalyticsPage />} />
-              <Route path="/settings" element={<Navigate to="/auth" replace />} />
+              <Route path="/nutrition" element={<NutritionPage />} />
+              <Route path="/body-weight" element={<BodyWeightPage />} />
+              <Route path="/programmes" element={<ProgrammeHistoryPage />} />
+              <Route path="/settings" element={<ProfilePage />} />
+              <Route path="/profile" element={<ProfilePage />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Route>
           </Routes>

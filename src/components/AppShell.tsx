@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
-  Activity, BarChart3, Dumbbell, LayoutDashboard, UserRound, Trophy, Plus, ArrowUpRight,
+  Apple, BarChart3, CalendarDays, LayoutDashboard, UserRound, Plus, ArrowUpRight,
 } from 'lucide-react'
-import { getActiveUser, userChangedEventName, type UserProfile } from '../api/user'
+import { getActiveUser, getCurrentUser, userChangedEventName, type UserProfile } from '../api/user'
 import { isAuthenticated } from '../api/auth'
+import { ErrorState, LoadingState } from './ui'
 
 const links = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/workouts', label: 'Workouts', icon: Activity },
-  { to: '/exercises', label: 'Exercises', icon: Dumbbell },
-  { to: '/prs', label: 'Personal records', icon: Trophy },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/dashboard', label: 'Training', icon: LayoutDashboard },
+  { to: '/schedule', label: 'Schedule', icon: CalendarDays },
+  { to: '/progress', label: 'Progress', icon: BarChart3 },
+  { to: '/nutrition', label: 'Nutrition', icon: Apple },
+  { to: '/profile', label: 'Profile', icon: UserRound },
 ]
 
 export function AppShell() {
@@ -20,6 +21,13 @@ export function AppShell() {
   const location = useLocation()
   const [activeUser, setActiveUser] = useState<UserProfile | null>(() => getActiveUser())
   const [authenticated, setAuthenticated] = useState(() => isAuthenticated())
+  const currentUserQuery = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: getCurrentUser,
+    enabled: authenticated,
+    retry: false,
+  })
+  const displayUser = currentUserQuery.data ?? activeUser
 
   useEffect(() => {
     const syncUser = () => {
@@ -34,6 +42,8 @@ export function AppShell() {
   if (!authenticated) {
     return <Navigate to="/auth" replace state={{ from: location }} />
   }
+  if (currentUserQuery.isLoading) return <LoadingState label="Verifying your account…" />
+  if (currentUserQuery.error) return <ErrorState message="Your account details couldn't be verified." retry={() => { void currentUserQuery.refetch() }} />
 
   return (
     <div className="app-shell">
@@ -55,8 +65,8 @@ export function AppShell() {
             <UserRound size={18} strokeWidth={1.8} /><span>Account</span>
           </NavLink>
           <div className="sidebar-note">
-            <div className="avatar">{(activeUser?.name || 'M').slice(0, 1).toUpperCase()}</div>
-            <div><strong>{activeUser?.name || 'Member'}</strong><small>{activeUser?.id ?? 'Set up profile'}</small></div>
+            <div className="avatar">{(displayUser?.name || 'M').slice(0, 1).toUpperCase()}</div>
+            <div><strong>{displayUser?.name || 'Member'}</strong><small>{displayUser?.id ?? 'Set up profile'}</small></div>
             <ArrowUpRight size={15} />
           </div>
         </div>

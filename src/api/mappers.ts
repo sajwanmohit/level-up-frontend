@@ -60,8 +60,10 @@ export function mapWorkout(workout: ApiWorkout): Workout {
 }
 
 export function mapWorkoutDetail(detail: ApiWorkoutDetail): Workout {
+  const personalRecords = detail.exercises.flatMap((entry) => entry.sets.flatMap((set) => set.prs.map(mapPersonalRecord)))
   return {
     ...mapWorkout(detail.workout),
+    personalRecords,
     exercises: detail.exercises
       .slice()
       .sort((left, right) => left.exerciseOrder - right.exerciseOrder)
@@ -90,7 +92,7 @@ const recordLabels: Record<ApiPersonalRecord['type'], PersonalRecord['type']> = 
 }
 
 export function mapPersonalRecord(record: ApiPersonalRecord): PersonalRecord {
-  const unit = record.type === 'MAX_REPS' ? ' reps' : ' kg'
+  const unit = record.type === 'MAX_REPS' ? ' reps' : record.type === 'VOLUME' ? ' kg-reps' : ' kg'
   return {
     id: record.id,
     exercise: record.exerciseName,

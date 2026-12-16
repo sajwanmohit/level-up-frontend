@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { addExerciseToWorkout, addSetToExerciseSession, createWorkout, deleteSet, deleteWorkout, removeExerciseFromWorkout, updateSet, updateWorkout } from './workouts'
+import { addExerciseToWorkout, addSetToExerciseSession, completeWorkout, createWorkout, deleteSet, deleteWorkout, removeExerciseFromWorkout, startWorkout, updateSet, updateWorkout } from './workouts'
+import { mapWorkoutDetail } from './mappers'
 import type { ApiSet, ApiWorkout, Workout } from '../types'
 
 const apiMocks = vi.hoisted(() => ({
@@ -74,15 +75,45 @@ beforeEach(() => {
 })
 
 describe('workout API contract', () => {
+  it('retains backend-issued PRs when a workout detail is loaded', () => {
+    const workout = mapWorkoutDetail({
+      workout: createdWorkout,
+      exercises: [{
+        id: 'session-uuid',
+        exerciseId: 'exercise-uuid',
+        exerciseName: 'Bench Press',
+        exerciseOrder: 1,
+        notes: null,
+        sets: [{
+          ...savedSet,
+          prs: [{
+            id: 'pr-id',
+            userId: 'user-uuid',
+            exerciseId: 'exercise-uuid',
+            exerciseName: 'Bench Press',
+            workoutSetId: 'set-uuid',
+            type: 'MAX_WEIGHT',
+            value: 85,
+            achievedAt: '2026-10-22T09:30:00Z',
+          }],
+        }],
+      }],
+    })
+
+    expect(workout.personalRecords).toEqual([expect.objectContaining({
+      exercise: 'Bench Press',
+      type: 'Weight PR',
+      value: '85 kg',
+    })])
+  })
+
   it('uses returned workout, session, and set UUIDs throughout workout creation', async () => {
     apiMocks.post.mockImplementation(async (path: string) => {
       if (path === '/workouts') return { data: createdWorkout }
       if (path === '/workouts/workout-uuid/exercises') return { data: 'session-uuid' }
       if (path === '/exercise-sessions/session-uuid/sets') return { data: savedSet }
+      if (path === '/workouts/workout-uuid/complete') return { data: { ...createdWorkout, completedAt: '2026-10-22T09:30:00Z' } }
       throw new Error(`Unexpected POST ${path}`)
-    })
-    apiMocks.put.mockResolvedValue({
-      data: { ...createdWorkout, completedAt: '2026-10-22T09:30:00Z' },
     })
 
     const result = await createWorkout(workoutInput)
@@ -108,11 +139,7 @@ describe('workout API contract', () => {
       warmup: false,
       failure: false,
     })
-    expect(apiMocks.put).toHaveBeenCalledWith('/workouts/workout-uuid', expect.objectContaining({
-      userId: 'user-uuid',
-      workoutDate: '2026-10-22',
-      completedAt: expect.any(String),
-    }))
+    expect(apiMocks.post).toHaveBeenCalledWith('/workouts/workout-uuid/complete')
     expect(result.id).toBe('workout-uuid')
     expect(result.exercises[0].sessionId).toBe('session-uuid')
     expect(result.exercises[0].sets[0].id).toBe('set-uuid')
@@ -161,5 +188,25 @@ describe('workout API contract', () => {
     expect(apiMocks.delete).toHaveBeenNthCalledWith(1, '/workouts/workout-uuid/exercises/session-uuid')
     expect(apiMocks.delete).toHaveBeenNthCalledWith(2, '/sets/set-uuid')
     expect(apiMocks.delete).toHaveBeenNthCalledWith(3, '/workouts/workout-uuid')
+  })
+
+  it('uses the dedicated start and complete workout actions', async () => {
+    apiMocks.get.mockResolvedValue({
+      data: {
+        workout: { ...createdWorkout, startedAt: null },
+        exercises: [],
+      },
+    })
+    apiMocks.post.mockImplementation(async (path: string) => ({
+      data: path.endsWith('/start')
+        ? { ...createdWorkout, startedAt: '2026-10-22T09:00:00Z' }
+        : { ...createdWorkout, completedAt: '2026-10-22T09:30:00Z' },
+    }))
+
+    await startWorkout('workout-uuid')
+    await completeWorkout('workout-uuid')
+
+    expect(apiMocks.post).toHaveBeenCalledWith('/workouts/workout-uuid/start')
+    expect(apiMocks.post).toHaveBeenCalledWith('/workouts/workout-uuid/complete')
   })
 })

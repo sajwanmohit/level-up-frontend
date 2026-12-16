@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/nutrition/copy-previous?date={{nutritionDate}}"
+method: POST
+queryParams:
+  date: "{{nutritionDate}}"
+order: 4000
