@@ -131,15 +131,7 @@ export async function createWorkout(workout: Omit<Workout, 'id'>): Promise<Worko
     }
 
     operation = 'completing the workout'
-    const completedAt = new Date().toISOString()
-    const completed = await updateWorkout(created.id, {
-      userId,
-      workoutDate,
-      ...(startedAt ? { startedAt } : {}),
-      completedAt,
-      name: workout.name,
-      notes: workout.notes ?? null,
-    })
+    const { data: completed } = await apiClient.post<ApiWorkout>(`/workouts/${encodeURIComponent(created.id)}/complete`)
     return { ...mapWorkout(completed), exercises: savedExercises, personalRecords: records }
   } catch (error) {
     throw new Error(`Workout ${created.id} was created, but ${operation} failed: ${apiErrorMessage(error)}`, { cause: error })
@@ -165,14 +157,19 @@ export async function completeWorkout(id: string): Promise<Workout | null> {
   const current = await getWorkout(id)
   if (!current) return null
   if (current.completed) return current
-  const userId = getRequiredUserId()
-  const data = await updateWorkout(id, {
-    userId,
-    workoutDate: current.date.slice(0, 10),
-    ...(current.startedAt ? { startedAt: current.startedAt } : {}),
-    completedAt: new Date().toISOString(),
-    name: current.name,
-    notes: current.notes ?? null,
-  })
+  const { data } = await apiClient.post<ApiWorkout>(`/workouts/${encodeURIComponent(id)}/complete`)
+  return {
+    ...mapWorkout(data),
+    exercises: current.exercises,
+    personalRecords: current.personalRecords,
+  }
+}
+
+export async function startWorkout(id: string): Promise<Workout | null> {
+  requireApiConfigured()
+  const current = await getWorkout(id)
+  if (!current) return null
+  if (current.startedAt) return current
+  const { data } = await apiClient.post<ApiWorkout>(`/workouts/${encodeURIComponent(id)}/start`)
   return { ...mapWorkout(data), exercises: current.exercises }
 }

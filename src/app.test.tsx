@@ -15,6 +15,7 @@ import { ExerciseDetailPage, ExercisesPage } from './features/exercises/Exercise
 import { PRsPage } from './features/prs/PRsPage'
 import { AuthPage } from './features/auth/AuthPage'
 import { NewWorkoutPage, WorkoutDetailPage } from './features/workouts/WorkoutPages'
+import { BodyWeightPage, NutritionPage, ProfilePage } from './features/product/FitnessDataPages'
 
 const apiMocks = vi.hoisted(() => ({
   getExercises: vi.fn(),
@@ -22,18 +23,29 @@ const apiMocks = vi.hoisted(() => ({
   getExerciseAnalytics: vi.fn(),
   getDashboardAnalytics: vi.fn(),
   getDailyAnalytics: vi.fn(),
+  getWorkoutRangeAnalytics: vi.fn(),
+  getNutritionAnalytics: vi.fn(),
   getPRs: vi.fn(),
   getExercisePRs: vi.fn(),
   getWorkout: vi.fn(),
   getWorkouts: vi.fn(),
   createWorkout: vi.fn(),
   completeWorkout: vi.fn(),
+  startWorkout: vi.fn(),
   deleteWorkout: vi.fn(),
   addExerciseToWorkout: vi.fn(),
   addSetToExerciseSession: vi.fn(),
   removeExerciseFromWorkout: vi.fn(),
   updateSet: vi.fn(),
   deleteSet: vi.fn(),
+  getProfile: vi.fn(),
+  updateProfile: vi.fn(),
+  getDailyNutrition: vi.fn(),
+  saveDailyNutrition: vi.fn(),
+  copyPreviousNutrition: vi.fn(),
+  getBodyWeight: vi.fn(),
+  saveBodyWeight: vi.fn(),
+  getCurrentUser: vi.fn(),
 }))
 
 vi.mock('./api/exercises', () => ({
@@ -45,6 +57,8 @@ vi.mock('./api/exercises', () => ({
 vi.mock('./api/analytics', () => ({
   getDashboardAnalytics: apiMocks.getDashboardAnalytics,
   getDailyAnalytics: apiMocks.getDailyAnalytics,
+  getWorkoutRangeAnalytics: apiMocks.getWorkoutRangeAnalytics,
+  getNutritionAnalytics: apiMocks.getNutritionAnalytics,
 }))
 vi.mock('./api/prs', () => ({ getPRs: apiMocks.getPRs, getExercisePRs: apiMocks.getExercisePRs }))
 vi.mock('./api/workouts', () => ({
@@ -52,6 +66,7 @@ vi.mock('./api/workouts', () => ({
   getWorkouts: apiMocks.getWorkouts,
   createWorkout: apiMocks.createWorkout,
   completeWorkout: apiMocks.completeWorkout,
+  startWorkout: apiMocks.startWorkout,
   deleteWorkout: apiMocks.deleteWorkout,
   addExerciseToWorkout: apiMocks.addExerciseToWorkout,
   addSetToExerciseSession: apiMocks.addSetToExerciseSession,
@@ -59,9 +74,25 @@ vi.mock('./api/workouts', () => ({
   updateSet: apiMocks.updateSet,
   deleteSet: apiMocks.deleteSet,
 }))
+vi.mock('./api/profile', () => ({ getProfile: apiMocks.getProfile, updateProfile: apiMocks.updateProfile }))
+vi.mock('./api/nutrition', () => ({
+  getDailyNutrition: apiMocks.getDailyNutrition,
+  saveDailyNutrition: apiMocks.saveDailyNutrition,
+  copyPreviousNutrition: apiMocks.copyPreviousNutrition,
+}))
+vi.mock('./api/bodyWeight', () => ({ getBodyWeight: apiMocks.getBodyWeight, saveBodyWeight: apiMocks.saveBodyWeight }))
+vi.mock('./api/user', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./api/user')>(),
+  getCurrentUser: apiMocks.getCurrentUser,
+}))
 vi.mock('./components/Charts', () => ({
   StrengthChart: () => <div>Estimated 1RM chart</div>,
   ExerciseVolumeChart: () => <div>Exercise volume chart</div>,
+  WorkoutVolumeChart: () => <div>Workout volume chart</div>,
+  WorkoutFrequencyChart: () => <div>Workout frequency chart</div>,
+  NutritionCaloriesChart: () => <div>Nutrition calories chart</div>,
+  NutritionMacrosChart: () => <div>Nutrition macros chart</div>,
+  BodyWeightChart: () => <div>Body-weight chart</div>,
 }))
 
 const benchPress: Exercise = {
@@ -183,8 +214,65 @@ beforeEach(() => {
     totalPrs: records.length,
     totalVolume: 600,
     exerciseCount: 1,
+    asOf: '2026-10-20',
+    completedWorkouts: 2,
+    weeklyWorkoutFrequency: 1,
+    latestBodyWeight: null,
+    currentNutrition: null,
+    recentPersonalRecords: [{
+      id: 'api-pr-1',
+      userId: 'user-id',
+      exerciseId: benchPress.id,
+      exerciseName: benchPress.name,
+      workoutSetId: 'set-1',
+      type: 'ESTIMATED_ONE_REP_MAX',
+      value: 101.3,
+      achievedAt: '2026-10-20T12:00:00Z',
+    }],
+    recentVolumeTrend: [],
   })
   apiMocks.getDailyAnalytics.mockResolvedValue(dailyAnalytics)
+  apiMocks.getWorkoutRangeAnalytics.mockResolvedValue({
+    from: '2026-09-21',
+    to: '2026-10-20',
+    interval: 'DAILY',
+    totalWorkouts: 1,
+    totalSets: 1,
+    totalRepetitions: 10,
+    totalVolume: 600,
+    history: [{
+      periodStart: '2026-10-20',
+      workoutCount: 1,
+      totalSets: 1,
+      totalRepetitions: 10,
+      totalVolume: 600,
+    }],
+  })
+  apiMocks.getNutritionAnalytics.mockResolvedValue({
+    from: '2026-09-21',
+    to: '2026-10-20',
+    daysLogged: 1,
+    averageCalories: 1800,
+    averageProtein: 120,
+    averageCarbohydrates: 200,
+    averageFats: 60,
+    averageFibre: 25,
+    history: [{
+      date: '2026-10-20',
+      calories: 1800,
+      protein: 120,
+      carbohydrates: 200,
+      fats: 60,
+      fibre: 25,
+    }, {
+      date: '2026-10-19',
+      calories: null,
+      protein: null,
+      carbohydrates: null,
+      fats: null,
+      fibre: null,
+    }],
+  })
   apiMocks.getPRs.mockResolvedValue(records)
   apiMocks.getExercisePRs.mockResolvedValue(records)
   apiMocks.getWorkout.mockImplementation(async () => createdWorkout ?? completedWorkout())
@@ -194,7 +282,52 @@ beforeEach(() => {
     return createdWorkout
   })
   apiMocks.completeWorkout.mockResolvedValue(completedWorkout())
+  apiMocks.startWorkout.mockResolvedValue(completedWorkout())
   apiMocks.deleteWorkout.mockResolvedValue(undefined)
+  apiMocks.getProfile.mockResolvedValue({
+    id: 'profile-id',
+    userId: 'user-id',
+    primaryGoal: 'STRENGTH',
+    experienceLevel: 'INTERMEDIATE',
+    ageYears: 30,
+    heightCm: 175,
+    yearsTraining: 5,
+    monthsTraining: 0,
+    trainingFrequency: 4,
+    currentTrainingFrequency: 4,
+    workoutDurationMinutes: 60,
+    gymEnvironment: 'COMMERCIAL_GYM',
+    timezone: 'Asia/Kolkata',
+    squatFamiliarity: 'FAMILIAR',
+    benchPressFamiliarity: 'FAMILIAR',
+    deadliftFamiliarity: 'FAMILIAR',
+    overheadPressFamiliarity: 'FAMILIAR',
+    currentProgrammeStatus: 'CONSISTENT',
+    injuryOrMovementNotes: '',
+    preferredTrainingDays: ['MONDAY', 'WEDNESDAY', 'FRIDAY'],
+    equipment: ['Barbell', 'Dumbbells'],
+    secondaryGoals: [],
+    musclePriorities: [],
+    restrictions: [],
+  })
+  apiMocks.updateProfile.mockImplementation(async (profile) => profile)
+  apiMocks.getDailyNutrition.mockRejectedValue(Object.assign(new Error('Not found'), {
+    isAxiosError: true,
+    response: { status: 404 },
+  }))
+  apiMocks.saveDailyNutrition.mockImplementation(async (input) => ({ id: 'nutrition-id', ...input }))
+  apiMocks.copyPreviousNutrition.mockImplementation(async (date) => ({
+    id: 'nutrition-id',
+    date,
+    calories: 1750,
+    protein: 110,
+    carbohydrates: 190,
+    fats: 55,
+    fibre: 24,
+  }))
+  apiMocks.getBodyWeight.mockResolvedValue([])
+  apiMocks.saveBodyWeight.mockResolvedValue({ id: 'weight-id', date: '2026-10-20', weight: 70, unit: 'KG' })
+  apiMocks.getCurrentUser.mockResolvedValue({ id: 'user-id', name: 'Taylor Athlete', email: 'taylor@example.com' })
 })
 
 describe('Level Up frontend', () => {
@@ -376,7 +509,7 @@ describe('Level Up frontend', () => {
     expect(screen.queryByText('Training workspace')).not.toBeInTheDocument()
   })
 
-  it('allows a signed-in user to access training pages', () => {
+  it('allows a signed-in user to access training pages', async () => {
     setAuthenticatedSession({
       user: { id: 'user-id', name: 'Taylor Athlete', email: 'taylor@example.com' },
       accessToken: 'backend-token',
@@ -391,7 +524,7 @@ describe('Level Up frontend', () => {
       ['/dashboard'],
     )
 
-    expect(screen.getByText('Training workspace')).toBeInTheDocument()
+    expect(await screen.findByText('Training workspace')).toBeInTheDocument()
     clearAuthenticatedSession()
   })
 
@@ -399,7 +532,83 @@ describe('Level Up frontend', () => {
     renderWithProviders(<DashboardPage />)
     expect(await screen.findByRole('heading', { name: 'Good morning, athlete.' })).toBeInTheDocument()
     expect(await screen.findByText('2')).toBeInTheDocument()
+    expect(screen.getByText('Workout volume chart')).toBeInTheDocument()
     expect(screen.getByText('Recent PRs')).toBeInTheDocument()
+  })
+
+  it('edits the profile while retaining profile fields the form does not edit', async () => {
+    renderWithProviders(<ProfilePage />)
+    expect(await screen.findByRole('heading', { name: 'Fitness profile' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Age'), { target: { value: '31' } })
+    fireEvent.change(screen.getByLabelText('Movement restrictions or injury notes'), { target: { value: 'Avoid deep knee flexion' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Profile saved.')
+    expect(apiMocks.updateProfile.mock.calls[0][0]).toEqual(expect.objectContaining({
+      ageYears: 31,
+      injuryOrMovementNotes: 'Avoid deep knee flexion',
+      yearsTraining: 5,
+      secondaryGoals: [],
+      preferredTrainingDays: ['MONDAY', 'WEDNESDAY', 'FRIDAY'],
+    }))
+  })
+
+  it('creates a daily nutrition aggregate with POST semantics and copies the prior day', async () => {
+    renderWithProviders(<NutritionPage />)
+    expect(await screen.findByText('No entry for this date yet. Save to create one.')).toBeInTheDocument()
+    for (const [label, value] of [['Calories', '1900'], ['Protein', '125'], ['Carbohydrates', '210'], ['Fats', '60'], ['Fibre', '28']]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Save daily total' }))
+
+    expect(await screen.findByText('Daily nutrition saved.')).toBeInTheDocument()
+    expect(apiMocks.saveDailyNutrition).toHaveBeenCalledWith(expect.objectContaining({
+      calories: 1900,
+      protein: 125,
+      carbohydrates: 210,
+      fats: 60,
+      fibre: 28,
+    }), false)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy previous day' }))
+    expect(await screen.findByText(/Previous day copied into/)).toBeInTheDocument()
+    expect(apiMocks.copyPreviousNutrition).toHaveBeenCalledWith(expect.any(String))
+  })
+
+  it('updates existing daily nutrition and shows duplicate-date conflicts clearly', async () => {
+    apiMocks.getDailyNutrition.mockResolvedValue({
+      id: 'existing-entry',
+      date: '2026-10-20',
+      calories: 1800,
+      protein: 120,
+      carbohydrates: 200,
+      fats: 60,
+      fibre: 25,
+    })
+    apiMocks.saveDailyNutrition.mockRejectedValue(Object.assign(new Error('Conflict'), {
+      isAxiosError: true,
+      response: { status: 409, data: { message: 'A record already exists.' } },
+    }))
+    renderWithProviders(<NutritionPage />)
+    expect(await screen.findByRole('button', { name: 'Update daily total' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Update daily total' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('A nutrition record already exists for this date.')
+    expect(apiMocks.saveDailyNutrition).toHaveBeenCalledWith(expect.objectContaining({ calories: 1800 }), true)
+  })
+
+  it('records body weight using the selected unit and displays the saved history chart', async () => {
+    apiMocks.getBodyWeight.mockResolvedValue([{
+      id: 'weight-1',
+      date: '2026-10-19',
+      weight: 70,
+      unit: 'KG',
+    }])
+    renderWithProviders(<BodyWeightPage />)
+    expect(await screen.findByText('Body-weight chart')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Weight value'), { target: { value: '69.5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save check-in' }))
+    expect(await screen.findByText('Body weight saved.')).toBeInTheDocument()
+    expect(apiMocks.saveBodyWeight).toHaveBeenCalledWith(expect.objectContaining({ weight: 69.5, unit: 'KG' }))
   })
 
   it('completes a workout with multiple entered sets', async () => {
@@ -458,8 +667,9 @@ describe('Level Up frontend', () => {
     renderWithProviders(<AnalyticsPage />)
     expect(await screen.findByRole('heading', { name: 'Your work, visualized.' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Choose a completed workout' })).toHaveValue('workout-1')
-    expect(screen.getByText('Exercise breakdown')).toBeInTheDocument()
+    expect(await screen.findByText('Exercise breakdown')).toBeInTheDocument()
     expect(screen.getByText('Barbell Bench Press')).toBeInTheDocument()
+    expect(await screen.findByText('Workout frequency chart')).toBeInTheDocument()
   })
 
   it('defaults API requests to the local backend and supports configured base URLs', () => {

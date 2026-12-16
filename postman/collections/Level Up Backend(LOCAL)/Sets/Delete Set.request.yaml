@@ -1,5 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/api/v1/sets/{{setId}}"
-method: DELETE
-settings: {}
-order: 3000

@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/body-weight"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "date": "{{nutritionDate}}",
+      "weight": 78.5,
+      "unit": "KG"
+    }
+order: 2000

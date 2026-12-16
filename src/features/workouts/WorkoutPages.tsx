@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Check, Plus, Trash2, Trophy, X } from 'lucide-react'
 import { apiErrorMessage, isApiNotFound } from '../../api/client'
-import { getExercises } from '../../api/exercises'
+import { getDailyAnalytics } from '../../api/analytics'
+import { getExerciseAnalytics, getExercises } from '../../api/exercises'
 import {
   addExerciseToWorkout,
   addSetToExerciseSession,
@@ -14,6 +15,7 @@ import {
   getWorkout,
   getWorkouts,
   removeExerciseFromWorkout,
+  startWorkout,
   updateSet,
 } from '../../api/workouts'
 import type { Exercise, SetEntry, SetRequest, Workout, WorkoutExercise } from '../../types'
@@ -29,10 +31,6 @@ const blankSet = (number: number): SetEntry => ({
   warmup: false,
   failure: false,
 })
-
-function totalVolume(workout: Workout) {
-  return workout.exercises.reduce((total, entry) => total + entry.sets.reduce((sum, set) => sum + (set.warmup ? 0 : set.weight * set.reps), 0), 0)
-}
 
 function WorkoutSetRow({
   set,
@@ -128,6 +126,12 @@ export function NewWorkoutPage() {
   const [selectedExercise, setSelectedExercise] = useState('')
   const [startedAt] = useState(() => Date.now())
   const exercisesQuery = useQuery({ queryKey: ['exercises'], queryFn: getExercises })
+  const priorPerformanceQueries = useQueries({
+    queries: entries.map((entry) => ({
+      queryKey: ['exerciseAnalytics', entry.exercise.id],
+      queryFn: () => getExerciseAnalytics(entry.exercise.id),
+    })),
+  })
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const mutation = useMutation({
@@ -206,12 +210,15 @@ export function NewWorkoutPage() {
         <TextInput id="workout-name" maxLength={120} placeholder="e.g. Upper body — strength" value={name} onChange={(event) => setName(event.target.value)} />
       </Card>
 
-      {entries.map((entry) => (
+      {entries.map((entry, entryIndex) => (
         <Card key={entry.exercise.id} className="exercise-entry">
           <div className="entry-heading">
             <div><span className="eyebrow">{entry.exercise.muscleGroup.toUpperCase()} · {entry.exercise.equipment.toUpperCase()}</span><h2>{entry.exercise.name}</h2></div>
             <button className="icon-button muted-icon" onClick={() => removeExercise(entry.exercise.id)} aria-label={`Remove ${entry.exercise.name}`}><X size={18} /></button>
           </div>
+          {priorPerformanceQueries[entryIndex]?.data?.strengthProgression.length ? <p className="prior-performance">
+            Previous performance · {priorPerformanceQueries[entryIndex].data?.strengthProgression.at(-1)?.date} · e1RM {priorPerformanceQueries[entryIndex].data?.strengthProgression.at(-1)?.e1rm} kg · {priorPerformanceQueries[entryIndex].data?.volumeOverTime.at(-1)?.volume.toLocaleString()} kg volume
+          </p> : priorPerformanceQueries[entryIndex]?.isError ? <p className="inline-error">Previous performance couldn't be loaded.</p> : null}
           <div className="set-table-wrap">
             <table className="set-table">
               <thead><tr><th>SET</th><th>KG</th><th>REPS</th><th>RPE</th><th>RIR</th><th>WARMUP</th><th>FAILURE</th></tr></thead>
@@ -265,6 +272,11 @@ export function WorkoutDetailPage() {
   const workoutQuery = useQuery({ queryKey: ['workout', workoutId], queryFn: () => getWorkout(workoutId) })
   const workout = workoutQuery.data
   const [completedWorkout, setCompletedWorkout] = useState<Workout | null>(null)
+  const workoutAnalyticsQuery = useQuery({
+    queryKey: ['dailyAnalytics', workoutId],
+    queryFn: () => getDailyAnalytics(workoutId),
+    enabled: Boolean((completedWorkout ?? workout)?.completed),
+  })
   const editable = Boolean(workout && !(completedWorkout ?? workout).completed)
   const exerciseQuery = useQuery({
     queryKey: ['exercises'],
@@ -286,10 +298,16 @@ export function WorkoutDetailPage() {
         queryClient.invalidateQueries({ queryKey: ['workout', workoutId] }),
         queryClient.invalidateQueries({ queryKey: ['workouts'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboardAnalytics'] }),
-        queryClient.invalidateQueries({ queryKey: ['analytics'] }),
+        queryClient.invalidateQueries({ queryKey: ['dailyAnalytics'] }),
         queryClient.invalidateQueries({ queryKey: ['prs'] }),
         queryClient.invalidateQueries({ queryKey: ['exerciseAnalytics'] }),
       ])
+    },
+  })
+  const startMutation = useMutation({
+    mutationFn: startWorkout,
+    onSuccess: async () => {
+      await refreshWorkout()
     },
   })
   const addExerciseMutation = useMutation({
@@ -348,6 +366,8 @@ export function WorkoutDetailPage() {
         action={<Badge tone={currentWorkout.completed ? 'green' : 'amber'}>{currentWorkout.completed ? 'Completed' : 'In progress'}</Badge>} />
       {(completedWorkout ?? workout).personalRecords?.map((record) => <div className="pr-notice" key={record.id}><div className="pr-notice-icon"><Trophy size={21} /></div><div><span>NEW PR · {record.type.toUpperCase()}</span><strong>{record.exercise} — {record.value}</strong></div></div>)}
       {completeMutation.error && <ErrorState message={apiErrorMessage(completeMutation.error)} />}
+      {startMutation.error && <ErrorState message={apiErrorMessage(startMutation.error)} />}
+      {workoutAnalyticsQuery.error && <ErrorState message="Workout totals couldn't be loaded." retry={() => { void workoutAnalyticsQuery.refetch() }} />}
       {deleteMutation.error && <ErrorState message={apiErrorMessage(deleteMutation.error)} />}
       {addExerciseMutation.error && <ErrorState message={apiErrorMessage(addExerciseMutation.error)} />}
       {removeExerciseMutation.error && <ErrorState message={apiErrorMessage(removeExerciseMutation.error)} />}
@@ -359,7 +379,7 @@ export function WorkoutDetailPage() {
         <div className="mini-stat"><span>Duration</span><strong>{workout.durationMinutes || '—'}{workout.durationMinutes ? ' min' : ''}</strong></div>
         <div className="mini-stat"><span>Exercises</span><strong>{workout.exercises.length}</strong></div>
         <div className="mini-stat"><span>Sets</span><strong>{sets}</strong></div>
-        <div className="mini-stat"><span>Volume</span><strong>{totalVolume(workout).toLocaleString()} kg</strong></div>
+        <div className="mini-stat"><span>Volume</span><strong>{workoutAnalyticsQuery.data ? `${workoutAnalyticsQuery.data.totalVolume.toLocaleString()} kg` : '—'}</strong></div>
       </div>
       {workout.exercises.map((entry) => (
         <Card key={entry.exercise.id} className="detail-exercise">
@@ -393,6 +413,7 @@ export function WorkoutDetailPage() {
         )}
       </Card>}
       <div className="workout-actions">
+        {!(completedWorkout ?? workout).completed && !workout.startedAt && <Button variant="secondary" disabled={startMutation.isPending} onClick={() => startMutation.mutate(workout.id)}>{startMutation.isPending ? 'Starting…' : 'Start session'}</Button>}
         {!(completedWorkout ?? workout).completed && <Button variant="secondary" disabled={completeMutation.isPending} onClick={() => completeMutation.mutate(workout.id)}><Check size={17} /> {completeMutation.isPending ? 'Saving…' : 'Complete workout'}</Button>}
         <Button variant="ghost" disabled={deleteMutation.isPending} onClick={() => setShowDeleteConfirmation(true)}><Trash2 size={16} /> {deleteMutation.isPending ? 'Deleting…' : 'Delete workout'}</Button>
       </div>

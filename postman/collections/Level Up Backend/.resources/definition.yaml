@@ -1,0 +1,24 @@
+$kind: collection
+description: Postman collection for the Level Up REST API. Includes a demo account and smart demo workout data workflow.
+variables:
+  baseUrl: http://localhost:8080
+  accessToken: ""
+  userId: ""
+  exerciseId: ""
+  workoutId: ""
+  exerciseSessionId: ""
+  setId: ""
+  programmeId: ""
+  nutritionDate: 2026-12-17
+  workoutDate: 2026-12-17
+  fromDate: 2026-11-18
+  toDate: 2026-12-17
+  bodyWeightId: ""
+  demoEmail: test@example.com
+  demoPassword: password123
+auth:
+  - id: 5e3bd96f-a505-4a3d-a7bf-b1c53ba49aa0
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{accessToken}}"

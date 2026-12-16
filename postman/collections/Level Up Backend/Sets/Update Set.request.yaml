@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/sets/{{setId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "setNumber": 1,
+      "weight": 87.50,
+      "reps": 8,
+      "rpe": 8.5,
+      "rir": 1.5,
+      "warmup": false,
+      "failure": false
+    }
+order: 2000

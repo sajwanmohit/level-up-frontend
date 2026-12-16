@@ -1,7 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/api/v1/prs/exercises/{{exerciseId}}?userId={{userId}}"
-method: GET
-queryParams:
-  userId: "{{userId}}"
-settings: {}
-order: 2000

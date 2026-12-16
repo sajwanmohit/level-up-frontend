@@ -1,0 +1,3 @@
+$kind: collection
+description: Nutrition is stored as one aggregate per user and calendar date; there are no meal-level records.
+order: 9000

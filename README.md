@@ -2,7 +2,7 @@
 
 **Train. Track. Progress.**
 
-A responsive V1 training log for daily workouts, exercises, sets, strength progression, personal records, and training analytics. Nutrition is intentionally outside this release.
+A responsive fitness tracker for daily workouts, exercise/set history, training programmes, personal records, body-weight check-ins, daily nutrition totals, and backend-powered progress analytics.
 
 ## Stack
 
@@ -59,10 +59,10 @@ src/
     workouts/
 ```
 
-Routes include `/auth`, `/dashboard`, `/workouts`, `/workouts/new`, `/workouts/:workoutId`, `/exercises`, `/exercises/:exerciseId`, `/prs`, and `/analytics`. `/settings` redirects to `/auth`. A future nutrition module can be added as an independent feature without mixing it into training flows.
+Routes include `/auth`, `/dashboard`, `/workouts`, `/workouts/new`, `/workouts/:workoutId`, `/schedule`, `/programmes`, `/profile` (also `/settings`), `/exercises`, `/exercises/:exerciseId`, `/prs`, `/analytics`, `/nutrition`, and `/body-weight`.
 
 ## Backend integration
 
-The API client uses the documented `/exercises`, `/workouts`, `/exercise-sessions`, `/sets`, `/prs`, and `/analytics` endpoints. The workout composer can save a draft or complete the workout; draft workouts can have exercises and sets added, edited, or removed before completion. Each create flow retains the backend-issued UUIDs for subsequent requests. Dashboard, PR history, exercise progression, and completed-workout analytics use the matching backend analytics endpoints.
+The API client uses the existing `/users/me`, `/profile`, `/programmes`, `/schedules`, `/nutrition`, `/body-weight`, `/exercises`, `/workouts`, `/exercise-sessions`, `/sets`, `/prs`, and `/analytics` endpoints. The workout composer supports multiple exercises and sets, and existing drafts remain editable. Completed workout history, profile fields not edited in the UI, and backend analytics are retained rather than reconstructed in the browser. Nutrition is one daily aggregate; there are no meal entities or meal-level food logs.
 
-The API does not provide training preferences, a generic date-range analytics route, or an exercise-by-ID detail route. Authentication expects `POST /auth/signup` with `{ name, email, password }`, returning an empty 201 response, and `POST /auth/login` with `{ email, password }`, returning `{ user: { id, name, email }, accessToken }`. Every API request includes the access token when a session exists, including exercise catalog routes. The frontend supplies `userId` query/body values from the logged-in user; the backend must validate ownership. Role-based authorization and subscription entitlements are out of scope for this release; protected API endpoints must validate token authenticity, expiration, and user identity server-side.
+Login obtains the authenticated user from `GET /users/me`; user IDs are only added to endpoints whose contract requires them. The backend supplies date-bucket workout analytics, nutrition averages and missing-day gaps, dashboard trends, exercise progression, and PR values. The UI renders those responses directly.

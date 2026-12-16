@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/nutrition/daily?date={{nutritionDate}}"
+method: GET
+queryParams:
+  date: "{{nutritionDate}}"
+order: 1000

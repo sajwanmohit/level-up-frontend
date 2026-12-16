@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/exercises"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 200) {
+        const exercise = pm.response.json().find(item => item.name === "Barbell Bench Press");
+        if (exercise) pm.collectionVariables.set("exerciseId", exercise.id);
+      }
+    language: text/javascript
+order: 1000

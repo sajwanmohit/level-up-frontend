@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/workouts?userId={{userId}}&from={{fromDate}}&to={{toDate}}"
+method: GET
+queryParams:
+  - key: userId
+    value: "{{userId}}"
+  - key: from
+    value: "{{fromDate}}"
+    description: Optional inclusive start date (YYYY-MM-DD)
+  - key: to
+    value: "{{toDate}}"
+    description: Optional inclusive end date (YYYY-MM-DD)
+order: 1000

@@ -1,4 +1,4 @@
-import { isApiConfigured } from './client'
+import { apiClient, isApiConfigured, requireApiConfigured } from './client'
 
 const PROFILE_KEY = 'level-up.active-user'
 const USER_CHANGED_EVENT = 'level-up-user-changed'
@@ -7,6 +7,19 @@ export type UserProfile = {
   id: string
   name: string
   email: string
+}
+
+export async function getCurrentUser(): Promise<UserProfile> {
+  requireApiConfigured()
+  const { data } = await apiClient.get<UserProfile>('/users/me')
+  if (
+    typeof data !== 'object' || data === null
+    || typeof data.id !== 'string' || typeof data.name !== 'string' || typeof data.email !== 'string'
+  ) {
+    throw new Error('The current-user response is invalid.')
+  }
+  sessionStorage.setItem(PROFILE_KEY, JSON.stringify(data))
+  return data
 }
 
 export function getActiveUser(): UserProfile | null {
@@ -36,6 +49,8 @@ export function getRequiredUserId(): string {
 }
 
 export function setActiveUser(user: UserProfile): void {
+  const active = getActiveUser()
+  if (active?.id === user.id && active.name === user.name && active.email === user.email) return
   sessionStorage.setItem(PROFILE_KEY, JSON.stringify(user))
   window.dispatchEvent(new Event(USER_CHANGED_EVENT))
 }

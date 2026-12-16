@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/workouts/{{workoutId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "userId": "{{userId}}",
+      "workoutDate": "{{workoutDate}}",
+      "name": "Push Day Updated",
+      "notes": "Updated workout notes"
+    }
+order: 6000

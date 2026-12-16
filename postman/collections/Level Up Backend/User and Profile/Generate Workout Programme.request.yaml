@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/programmes/generate"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "durationWeeks": 8,
+      "startDate": "{{nutritionDate}}",
+      "name": "Personalized Programme",
+      "changeRationale": "Generated from current profile"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 200) {
+        pm.collectionVariables.set("programmeId", pm.response.json().id);
+      }
+    language: text/javascript
+order: 4000

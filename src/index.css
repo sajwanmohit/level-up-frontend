@@ -148,6 +148,7 @@ a { color: inherit; text-decoration: none; }
 .entry-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
 .entry-heading .eyebrow { margin-bottom: 5px; }
 .entry-heading h2 { margin: 0; font-size: 15px; letter-spacing: -.3px; }
+.prior-performance { margin: -5px 0 12px; color: #788478; font-size: 10px; }
 .entry-actions { display: flex; align-items: center; gap: 8px; }
 .set-table-wrap, .table-scroll { overflow-x: auto; }
 .set-table { width: 100%; border-collapse: collapse; margin: 0 0 13px; text-align: left; min-width: 620px; }
@@ -342,6 +343,60 @@ a { color: inherit; text-decoration: none; }
 .dependency-card p:not(.eyebrow) { margin: 0 0 12px; color: #7b847b; font-size: 12px; line-height: 1.55; }
 .dependency-card ul { margin: 0; padding-left: 18px; color: #667067; font-size: 11px; line-height: 1.8; }
 
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.form-field { display: grid; gap: 2px; min-width: 0; }
+.form-field-wide { grid-column: 1 / -1; }
+.field-textarea { height: auto; min-height: 88px; padding: 9px 10px; resize: vertical; line-height: 1.5; }
+.profile-days, .profile-restrictions { margin-top: 20px; padding-top: 17px; border-top: 1px solid #edf0eb; }
+.profile-days h2, .profile-restrictions h2 { margin: 0 0 11px; font-size: 12px; }
+.weekday-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.weekday-picker label { display: inline-flex; align-items: center; gap: 6px; min-width: 68px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; color: #5e695f; font-size: 10px; cursor: pointer; }
+.weekday-picker input { accent-color: var(--green); }
+.profile-restrictions p { display: flex; align-items: center; gap: 8px; color: #69736a; font-size: 10px; }
+.nutrition-entry { padding: 19px; }
+.nutrition-entry-heading, .programme-heading, .schedule-detail-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.nutrition-entry-heading h2, .programme-heading h2, .schedule-detail-top h2 { margin: 0; font-size: 15px; }
+.nutrition-entry-heading p, .schedule-detail-top p { margin: 6px 0 0; }
+.nutrition-date { width: min(220px, 100%); margin: 15px 0; }
+.nutrition-fields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.nutrition-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 15px; }
+.nutrition-averages .stat-value { font-size: 17px; }
+.nutrition-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dashboard-nutrition { padding: 15px 17px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.dashboard-nutrition .eyebrow { margin-bottom: 5px; }
+.dashboard-nutrition h3 { margin: 0; font-size: 15px; }
+.dashboard-nutrition > p { margin: 0; color: #768076; font-size: 10px; text-align: right; }
+.body-weight-form { padding: 16px; }
+.body-weight-form form { display: grid; grid-template-columns: 1fr 1fr 130px auto; align-items: end; gap: 10px; }
+.adherence-card { padding: 17px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.adherence-card h2 { margin: 0; font-size: 19px; }
+.adherence-metrics { display: flex; flex-wrap: wrap; gap: 8px; }
+.adherence-metrics span { border: 1px solid var(--line); border-radius: 5px; padding: 7px 9px; color: #677168; font-size: 9px; }
+.schedule-detail-card { padding: 15px; }
+.schedule-detail-top h2 { font-size: 13px; }
+.schedule-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 13px; padding-top: 12px; border-top: 1px solid #edf0eb; }
+.schedule-actions > .field { width: 150px; }
+.programme-generate { padding: 17px; }
+.programme-generate h2 { margin: 0; font-size: 15px; }
+.programme-generate > div > p:last-child { margin: 6px 0 0; }
+.programme-generate form { display: grid; grid-template-columns: 1.5fr 140px 1fr auto; align-items: end; gap: 10px; margin-top: 17px; }
+.programme-list { display: grid; gap: 10px; }
+.programme-card { padding: 16px; }
+.programme-heading h2 { font-size: 14px; }
+.programme-heading .muted { margin: 6px 0 0; }
+.programme-rationale { color: #778078; font-size: 10px; line-height: 1.5; }
+.programme-weeks { margin: 14px 0; border-top: 1px solid #edf0eb; }
+.programme-weeks details { border-bottom: 1px solid #edf0eb; }
+.programme-weeks summary { padding: 11px 2px; color: #4e5e50; font-size: 10px; font-weight: 650; cursor: pointer; }
+.programme-weeks summary span { margin-left: 7px; color: #929a92; font-weight: 400; }
+.programme-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 0 10px; }
+.programme-days section { padding: 10px; border-radius: 6px; background: #f8f9f6; }
+.programme-days h3 { margin: 0 0 6px; font-size: 10px; }
+.programme-days p { margin: 4px 0; color: #768076; font-size: 9px; }
+.range-filters { flex-wrap: wrap; }
+.range-filters .filter-label { font-size: 10px; }
+.range-filters .field { min-width: 145px; }
+
 @media (max-width: 1180px) {
   .main-content { padding-inline: 32px; }
   .app-footer { margin-inline: 32px; width: calc(100% - 64px); }
@@ -445,6 +500,18 @@ a { color: inherit; text-decoration: none; }
   .feature-card { min-height: 130px; }
   .schedule-row { grid-template-columns: 46px minmax(0, 1fr) auto 14px; padding: 10px; }
   .dependency-card { grid-template-columns: 1fr; min-height: 220px; padding: 18px; }
+  .nutrition-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nutrition-actions { justify-content: stretch; flex-direction: column-reverse; }
+  .body-weight-form form, .programme-generate form { grid-template-columns: 1fr 1fr; }
+  .adherence-card { align-items: flex-start; flex-direction: column; }
+  .schedule-detail-top { align-items: flex-start; }
+  .schedule-actions > .field { flex: 1; }
+  .programme-days { grid-template-columns: 1fr; }
+  .dashboard-nutrition { align-items: flex-start; flex-direction: column; }
+  .dashboard-nutrition > p { text-align: left; }
+  .nutrition-charts { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-field-wide { grid-column: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

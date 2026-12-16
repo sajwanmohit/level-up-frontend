@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/analytics/nutrition?from={{fromDate}}&to={{toDate}}"
+method: GET
+queryParams:
+  from: "{{fromDate}}"
+  to: "{{toDate}}"
+order: 7000

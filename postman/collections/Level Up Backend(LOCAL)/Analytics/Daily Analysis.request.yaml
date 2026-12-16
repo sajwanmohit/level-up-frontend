@@ -1,7 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/api/v1/analytics/daily?workoutId={{workoutId}}"
-method: GET
-queryParams:
-  workoutId: "{{workoutId}}"
-settings: {}
-order: 1000
