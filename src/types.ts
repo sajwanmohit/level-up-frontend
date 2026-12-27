@@ -251,9 +251,9 @@ export type ApiBodyWeight = {
 }
 
 export type ProfileRestriction = {
-  id?: string
+  id: string
   exerciseId: string | null
-  exerciseName?: string | null
+  exerciseName: string | null
   restrictionText: string | null
 }
 
@@ -264,7 +264,7 @@ export type FitnessProfile = {
   experienceLevel: string
   ageYears: number | null
   heightCm: number | null
-  yearsTraining: number | null
+  yearsTraining: number
   monthsTraining: number
   trainingFrequency: number
   currentTrainingFrequency: number | null

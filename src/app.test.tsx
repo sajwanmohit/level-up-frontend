@@ -306,7 +306,7 @@ beforeEach(() => {
     overheadPressFamiliarity: 'FAMILIAR',
     currentProgrammeStatus: 'CONSISTENT',
     injuryOrMovementNotes: '',
-    preferredTrainingDays: ['MONDAY', 'WEDNESDAY', 'FRIDAY'],
+    preferredTrainingDays: ['MONDAY', 'WEDNESDAY', 'FRIDAY', 'SATURDAY'],
     equipment: ['Barbell', 'Dumbbells'],
     secondaryGoals: [],
     musclePriorities: [],
@@ -545,8 +545,48 @@ describe('Level Up frontend', () => {
       injuryOrMovementNotes: 'Avoid deep knee flexion',
       yearsTraining: 5,
       secondaryGoals: [],
-      preferredTrainingDays: ['MONDAY', 'WEDNESDAY', 'FRIDAY'],
+      preferredTrainingDays: ['MONDAY', 'WEDNESDAY', 'FRIDAY', 'SATURDAY'],
     }))
+  })
+
+  it('shows a loading state while the profile request is pending', () => {
+    apiMocks.getProfile.mockImplementationOnce(() => new Promise(() => {}))
+    renderWithProviders(<ProfilePage />)
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your fitness profile…')
+  })
+
+  it('shows an unexpected profile 404 as an API error', async () => {
+    apiMocks.getProfile.mockRejectedValueOnce(Object.assign(new Error('Not found'), {
+      isAxiosError: true,
+      response: { status: 404, data: { message: 'Fitness profile not found' } },
+    }))
+    renderWithProviders(<ProfilePage />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Fitness profile not found')
+    expect(screen.queryByRole('button', { name: 'Save profile' })).not.toBeInTheDocument()
+  })
+
+  it('blocks profile saving when training days do not match or the timezone is invalid', async () => {
+    renderWithProviders(<ProfilePage />)
+    await screen.findByRole('heading', { name: 'Fitness profile' })
+    fireEvent.change(screen.getByLabelText('Training days per week'), { target: { value: '3' } })
+    expect(screen.getByText('Choose exactly 3 preferred training days.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save profile' })).toBeDisabled()
+
+    fireEvent.change(screen.getByLabelText('Timezone'), { target: { value: 'Not/A_Timezone' } })
+    expect(screen.getByText('Enter a valid IANA timezone, such as Asia/Kolkata.')).toBeInTheDocument()
+    expect(apiMocks.updateProfile).not.toHaveBeenCalled()
+  })
+
+  it('shows backend errors when saving profile changes fails', async () => {
+    apiMocks.updateProfile.mockRejectedValueOnce(Object.assign(new Error('Save failed'), {
+      isAxiosError: true,
+      response: { status: 500, data: { message: 'Profile update failed' } },
+    }))
+    renderWithProviders(<ProfilePage />)
+    await screen.findByRole('heading', { name: 'Fitness profile' })
+    fireEvent.change(screen.getByLabelText('Age'), { target: { value: '31' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Profile update failed')
   })
 
   it('uses the profile timezone for today and shows empty-day totals and unavailable goals', async () => {

@@ -33,11 +33,16 @@ const profile: FitnessProfile = {
   overheadPressFamiliarity: null,
   currentProgrammeStatus: null,
   injuryOrMovementNotes: null,
-  preferredTrainingDays: ['MONDAY'],
+  preferredTrainingDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY'],
   equipment: ['Barbell'],
   secondaryGoals: [],
   musclePriorities: [],
-  restrictions: [{ id: 'restriction-id', exerciseId: null, restrictionText: 'Avoid overhead press' }],
+  restrictions: [{
+    id: 'restriction-id',
+    exerciseId: null,
+    exerciseName: 'Overhead press',
+    restrictionText: 'Avoid overhead press',
+  }],
 }
 
 beforeEach(() => {
@@ -56,7 +61,7 @@ describe('fitness data API contracts', () => {
     expect(apiMocks.get).toHaveBeenNthCalledWith(2, '/profile')
   })
 
-  it('preserves profile fields while excluding response-only identifiers from updates', async () => {
+  it('saves every profile field except top-level identifiers', async () => {
     apiMocks.put.mockResolvedValue({ data: profile })
 
     await updateProfile({ ...profile, ageYears: 31 })
@@ -66,7 +71,9 @@ describe('fitness data API contracts', () => {
       ageYears: 31,
       yearsTraining: 5,
       secondaryGoals: [],
-      preferredTrainingDays: ['MONDAY'],
+      preferredTrainingDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY'],
+      equipment: ['Barbell'],
+      musclePriorities: [],
       restrictions: [{ exerciseId: null, restrictionText: 'Avoid overhead press' }],
     }))
     expect(request).not.toHaveProperty('id')

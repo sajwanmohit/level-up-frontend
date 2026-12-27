@@ -12,6 +12,17 @@ import type { FitnessProfile, FoodInput } from '../../types'
 
 const weekdays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
 
+function isValidIanaTimezone(timezone: string): boolean {
+  if (!timezone) return false
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: timezone })
+    return true
+  } catch (error) {
+    if (error instanceof RangeError) return false
+    throw error
+  }
+}
+
 function dateOffset(daysAgo: number) {
   const date = new Date()
   date.setDate(date.getDate() - daysAgo)
@@ -49,6 +60,13 @@ export function ProfilePage() {
   if (profileQuery.isLoading) return <LoadingState label="Loading your fitness profile…" />
   if (profileQuery.error) return <ErrorState message={apiErrorMessage(profileQuery.error)} retry={() => { void profileQuery.refetch() }} />
   if (!draft) return <ErrorState message="The fitness profile response was empty." />
+  const validTrainingFrequency = Number.isInteger(draft.trainingFrequency)
+    && draft.trainingFrequency >= 2
+    && draft.trainingFrequency <= 6
+  const trainingDaysMatchFrequency = validTrainingFrequency
+    && draft.preferredTrainingDays.length === draft.trainingFrequency
+  const validTimezone = isValidIanaTimezone(draft.timezone.trim())
+  const canSave = trainingDaysMatchFrequency && validTimezone && !saveMutation.isPending
 
   function update<K extends keyof FitnessProfile>(key: K, value: FitnessProfile[K]) {
     if (!draft) return
@@ -67,8 +85,10 @@ export function ProfilePage() {
       {saveMutation.isSuccess && <p className="success-message" role="status">Profile saved.</p>}
       <form className="page-stack profile-form" onSubmit={(event) => {
         event.preventDefault()
+        if (!canSave) return
         saveMutation.mutate({
           ...draft,
+          timezone: draft.timezone.trim(),
           equipment: equipmentText.split(',').map((item) => item.trim()).filter(Boolean),
         })
       }}>
@@ -98,15 +118,17 @@ export function ProfilePage() {
               <span>{day.slice(0, 3)}</span>
             </label>)}</div>
           </div>
+          {!validTrainingFrequency && <p className="inline-error" role="alert">Training days per week must be a whole number from 2 to 6.</p>}
+          {validTrainingFrequency && !trainingDaysMatchFrequency && <p className="inline-error" role="alert">Choose exactly {draft.trainingFrequency} preferred training days.</p>}
+          {!validTimezone && <p className="inline-error" role="alert">Enter a valid IANA timezone, such as Asia/Kolkata.</p>}
           {draft.restrictions.length > 0 && <div className="profile-restrictions"><h2>Saved exercise restrictions</h2>
-            {draft.restrictions.map((restriction) => <p key={restriction.id ?? `${restriction.exerciseId}-${restriction.restrictionText}`}>
+            {draft.restrictions.map((restriction) => <p key={restriction.id}>
               <Badge>{restriction.exerciseName ?? 'Movement'}</Badge> {restriction.restrictionText}
             </p>)}
           </div>}
           <div className="settings-footer"><p>Other existing profile fields are preserved when you save.</p>
-            <Button type="submit" disabled={saveMutation.isPending || draft.preferredTrainingDays.length === 0}><Save size={16} />{saveMutation.isPending ? 'Saving…' : 'Save profile'}</Button>
+            <Button type="submit" disabled={!canSave}><Save size={16} />{saveMutation.isPending ? 'Saving…' : 'Save profile'}</Button>
           </div>
-          {draft.preferredTrainingDays.length === 0 && <p className="inline-error" role="alert">Choose at least one preferred training day.</p>}
         </Card>
       </form>
     </div>
