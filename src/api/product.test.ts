@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUser } from './user'
 import { getProfile, updateProfile } from './profile'
-import { copyPreviousNutrition, saveDailyNutrition } from './nutrition'
+import { addNutritionMeal, deleteNutritionMeal, getDailyNutrition } from './nutrition'
 import { getDashboardAnalytics, getNutritionAnalytics, getWorkoutRangeAnalytics } from './analytics'
 import type { FitnessProfile } from '../types'
 
-const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
+const apiMocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }))
 
 vi.mock('./client', () => ({
   apiClient: apiMocks,
@@ -73,25 +73,42 @@ describe('fitness data API contracts', () => {
     expect(request).not.toHaveProperty('userId')
   })
 
-  it('uses create and update routes for daily nutrition and copies to the selected date', async () => {
-    const input = {
+  it('fetches daily meals and uses the meal add and delete endpoints', async () => {
+    const dailyNutrition = {
       date: '2026-10-20',
-      calories: 1800,
-      protein: 120,
-      carbohydrates: 200,
-      fats: 60,
-      fibre: 25,
+      consumed: { calories: 190, protein: 7, carbohydrates: 33, fat: 3.5, fibre: 5 },
+      goals: { calories: null, protein: null, carbohydrates: null, fat: null, fibre: null },
+      meals: [],
     }
-    apiMocks.post.mockResolvedValue({ data: { id: 'nutrition-id', ...input } })
-    apiMocks.put.mockResolvedValue({ data: { id: 'nutrition-id', ...input } })
+    const meal = {
+      name: 'Breakfast',
+      foods: [{
+        name: 'Oats',
+        servingSize: '50 g',
+        calories: 190,
+        protein: 7,
+        carbohydrates: 33,
+        fat: 3.5,
+        fibre: 5,
+      }],
+    }
+    apiMocks.get.mockResolvedValue({ data: dailyNutrition })
 
-    await saveDailyNutrition(input, false)
-    await saveDailyNutrition(input, true)
-    await copyPreviousNutrition(input.date)
+    await expect(getDailyNutrition('2026-10-20')).resolves.toEqual(dailyNutrition)
+    await addNutritionMeal('2026-10-20', meal)
+    await deleteNutritionMeal('meal/id')
 
-    expect(apiMocks.post).toHaveBeenCalledWith('/nutrition/daily', input)
-    expect(apiMocks.put).toHaveBeenCalledWith('/nutrition/daily/2026-10-20', input)
-    expect(apiMocks.post).toHaveBeenLastCalledWith('/nutrition/copy-previous', null, { params: { date: input.date } })
+    expect(apiMocks.get).toHaveBeenCalledWith('/nutrition/daily', { params: { date: '2026-10-20' } })
+    expect(apiMocks.post).toHaveBeenCalledWith('/nutrition/daily/2026-10-20/meals', meal)
+    expect(apiMocks.delete).toHaveBeenCalledWith('/nutrition/meals/meal%2Fid')
+  })
+
+  it('rejects invalid dates and meals without foods before making requests', async () => {
+    await expect(getDailyNutrition('2026-02-30')).rejects.toThrow('A valid date in YYYY-MM-DD format is required.')
+    await expect(getDailyNutrition('')).rejects.toThrow('A valid date in YYYY-MM-DD format is required.')
+    await expect(addNutritionMeal('2026-10-20', { name: 'Breakfast', foods: [] })).rejects.toThrow('A meal must contain at least one food.')
+    expect(apiMocks.get).not.toHaveBeenCalled()
+    expect(apiMocks.post).not.toHaveBeenCalled()
   })
 
   it('requests chart-ready analytics with only the documented range parameters', async () => {
