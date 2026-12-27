@@ -140,6 +140,16 @@ export type ApiPersonalRecord = {
   achievedAt: string
 }
 
+export type ApiNutritionEntry = {
+  id: string
+  date: string
+  calories: number
+  protein: number
+  carbohydrates: number
+  fats: number
+  fibre: number
+}
+
 export type ApiDashboardAnalytics = {
   totalWorkouts: number
   totalPrs: number
@@ -173,14 +183,43 @@ export type ApiWorkoutRangeAnalytics = {
   history: ApiWorkoutPoint[]
 }
 
-export type ApiNutritionEntry = {
+export type NutritionTotals = {
+  calories: number | null
+  protein: number | null
+  carbohydrates: number | null
+  fat: number | null
+  fibre: number | null
+}
+
+export type FoodEntry = {
   id: string
-  date: string
+  name: string
+  servingSize: string | null
   calories: number
   protein: number
   carbohydrates: number
-  fats: number
+  fat: number
   fibre: number
+}
+
+export type Meal = {
+  id: string
+  name: string
+  foods: FoodEntry[]
+}
+
+export type DailyNutrition = {
+  date: string
+  consumed: NutritionTotals
+  goals: NutritionTotals
+  meals: Meal[]
+}
+
+export type FoodInput = Omit<FoodEntry, 'id'>
+
+export type AddMealInput = {
+  name: string
+  foods: FoodInput[]
 }
 
 export type ApiNutritionPoint = {

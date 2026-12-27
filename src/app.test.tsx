@@ -41,8 +41,8 @@ const apiMocks = vi.hoisted(() => ({
   getProfile: vi.fn(),
   updateProfile: vi.fn(),
   getDailyNutrition: vi.fn(),
-  saveDailyNutrition: vi.fn(),
-  copyPreviousNutrition: vi.fn(),
+  addNutritionMeal: vi.fn(),
+  deleteNutritionMeal: vi.fn(),
   getBodyWeight: vi.fn(),
   saveBodyWeight: vi.fn(),
   getCurrentUser: vi.fn(),
@@ -77,8 +77,10 @@ vi.mock('./api/workouts', () => ({
 vi.mock('./api/profile', () => ({ getProfile: apiMocks.getProfile, updateProfile: apiMocks.updateProfile }))
 vi.mock('./api/nutrition', () => ({
   getDailyNutrition: apiMocks.getDailyNutrition,
-  saveDailyNutrition: apiMocks.saveDailyNutrition,
-  copyPreviousNutrition: apiMocks.copyPreviousNutrition,
+  addNutritionMeal: apiMocks.addNutritionMeal,
+  deleteNutritionMeal: apiMocks.deleteNutritionMeal,
+  isValidNutritionDate: (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date)
+    && new Date(`${date}T00:00:00.000Z`).toISOString().slice(0, 10) === date,
 }))
 vi.mock('./api/bodyWeight', () => ({ getBodyWeight: apiMocks.getBodyWeight, saveBodyWeight: apiMocks.saveBodyWeight }))
 vi.mock('./api/user', async (importOriginal) => ({
@@ -311,20 +313,14 @@ beforeEach(() => {
     restrictions: [],
   })
   apiMocks.updateProfile.mockImplementation(async (profile) => profile)
-  apiMocks.getDailyNutrition.mockRejectedValue(Object.assign(new Error('Not found'), {
-    isAxiosError: true,
-    response: { status: 404 },
-  }))
-  apiMocks.saveDailyNutrition.mockImplementation(async (input) => ({ id: 'nutrition-id', ...input }))
-  apiMocks.copyPreviousNutrition.mockImplementation(async (date) => ({
-    id: 'nutrition-id',
+  apiMocks.getDailyNutrition.mockImplementation(async (date: string) => ({
     date,
-    calories: 1750,
-    protein: 110,
-    carbohydrates: 190,
-    fats: 55,
-    fibre: 24,
+    consumed: { calories: 0, protein: 0, carbohydrates: 0, fat: 0, fibre: 0 },
+    goals: { calories: null, protein: null, carbohydrates: null, fat: null, fibre: null },
+    meals: [],
   }))
+  apiMocks.addNutritionMeal.mockResolvedValue(undefined)
+  apiMocks.deleteNutritionMeal.mockResolvedValue(undefined)
   apiMocks.getBodyWeight.mockResolvedValue([])
   apiMocks.saveBodyWeight.mockResolvedValue({ id: 'weight-id', date: '2026-10-20', weight: 70, unit: 'KG' })
   apiMocks.getCurrentUser.mockResolvedValue({ id: 'user-id', name: 'Taylor Athlete', email: 'taylor@example.com' })
@@ -553,47 +549,82 @@ describe('Level Up frontend', () => {
     }))
   })
 
-  it('creates a daily nutrition aggregate with POST semantics and copies the prior day', async () => {
-    renderWithProviders(<NutritionPage />)
-    expect(await screen.findByText('No entry for this date yet. Save to create one.')).toBeInTheDocument()
-    for (const [label, value] of [['Calories', '1900'], ['Protein', '125'], ['Carbohydrates', '210'], ['Fats', '60'], ['Fibre', '28']]) {
-      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  it('uses the profile timezone for today and shows empty-day totals and unavailable goals', async () => {
+    const originalDate = new Date()
+    vi.setSystemTime(new Date('2026-10-20T20:00:00.000Z'))
+    try {
+      renderWithProviders(<NutritionPage />)
+      expect(await screen.findByRole('heading', { name: 'Daily nutrition' })).toBeInTheDocument()
+      expect(await screen.findByText('No meals logged')).toBeInTheDocument()
+      expect(screen.getByText('0 kcal')).toBeInTheDocument()
+      expect(screen.getAllByText('Goal unavailable')).toHaveLength(5)
+      expect(apiMocks.getDailyNutrition).toHaveBeenCalledWith('2026-10-21')
+    } finally {
+      vi.setSystemTime(originalDate)
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Save daily total' }))
-
-    expect(await screen.findByText('Daily nutrition saved.')).toBeInTheDocument()
-    expect(apiMocks.saveDailyNutrition).toHaveBeenCalledWith(expect.objectContaining({
-      calories: 1900,
-      protein: 125,
-      carbohydrates: 210,
-      fats: 60,
-      fibre: 28,
-    }), false)
-    fireEvent.click(screen.getByRole('button', { name: 'Copy previous day' }))
-    expect(await screen.findByText(/Previous day copied into/)).toBeInTheDocument()
-    expect(apiMocks.copyPreviousNutrition).toHaveBeenCalledWith(expect.any(String))
   })
 
-  it('updates existing daily nutrition and shows duplicate-date conflicts clearly', async () => {
-    apiMocks.getDailyNutrition.mockResolvedValue({
-      id: 'existing-entry',
-      date: '2026-10-20',
-      calories: 1800,
-      protein: 120,
-      carbohydrates: 200,
-      fats: 60,
-      fibre: 25,
-    })
-    apiMocks.saveDailyNutrition.mockRejectedValue(Object.assign(new Error('Conflict'), {
-      isAxiosError: true,
-      response: { status: 409, data: { message: 'A record already exists.' } },
+  it('adds a meal with foods and refreshes the daily nutrition data', async () => {
+    renderWithProviders(<NutritionPage />)
+    expect(await screen.findByText('No meals logged')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Meal name'), { target: { value: 'Breakfast' } })
+    fireEvent.change(screen.getByLabelText('Food name'), { target: { value: 'Oats' } })
+    fireEvent.change(screen.getByLabelText('Serving size (optional)'), { target: { value: '50 g' } })
+    for (const [label, value] of [
+      ['Calories for food 1', '190'],
+      ['Protein for food 1', '7'],
+      ['Carbohydrates for food 1', '33'],
+      ['Fat for food 1', '3.5'],
+      ['Fibre for food 1', '5'],
+    ]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    }
+    const addMealButton = screen.getByRole('button', { name: 'Add meal' })
+    expect(addMealButton).toBeEnabled()
+    fireEvent.click(addMealButton)
+
+    await vi.waitFor(() => expect(apiMocks.addNutritionMeal).toHaveBeenCalledWith(apiMocks.getDailyNutrition.mock.calls[0][0], {
+        name: 'Breakfast',
+        foods: [{
+          name: 'Oats',
+          servingSize: '50 g',
+          calories: 190,
+          protein: 7,
+          carbohydrates: 33,
+          fat: 3.5,
+          fibre: 5,
+        }],
+      }))
+    await vi.waitFor(() => expect(apiMocks.getDailyNutrition).toHaveBeenCalledTimes(2))
+  })
+
+  it('removes a meal and refreshes the daily nutrition data', async () => {
+    apiMocks.getDailyNutrition.mockImplementationOnce(async (date: string) => ({
+      date,
+      consumed: { calories: 190, protein: 7, carbohydrates: 33, fat: 3.5, fibre: 5 },
+      goals: { calories: null, protein: null, carbohydrates: null, fat: null, fibre: null },
+      meals: [{
+        id: 'meal-id',
+        name: 'Breakfast',
+        foods: [{
+          id: 'food-id',
+          name: 'Oats',
+          servingSize: '50 g',
+          calories: 190,
+          protein: 7,
+          carbohydrates: 33,
+          fat: 3.5,
+          fibre: 5,
+        }],
+      }],
     }))
     renderWithProviders(<NutritionPage />)
-    expect(await screen.findByRole('button', { name: 'Update daily total' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Update daily total' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('A nutrition record already exists for this date.')
-    expect(apiMocks.saveDailyNutrition).toHaveBeenCalledWith(expect.objectContaining({ calories: 1800 }), true)
+    expect(await screen.findByText('Oats')).toBeInTheDocument()
+    const removeMealButton = screen.getByRole('button', { name: 'Remove meal' })
+    expect(removeMealButton).toBeEnabled()
+    fireEvent.click(removeMealButton)
+    await vi.waitFor(() => expect(apiMocks.deleteNutritionMeal.mock.calls[0]?.[0]).toBe('meal-id'))
+    await vi.waitFor(() => expect(apiMocks.getDailyNutrition).toHaveBeenCalledTimes(2))
   })
 
   it('records body weight using the selected unit and displays the saved history chart', async () => {
